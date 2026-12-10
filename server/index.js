@@ -7,7 +7,15 @@ const app = express()
 app.use(cors())
 app.use(express.json())
 
+app.get('/', (req, res) => res.send('API Transport Scolaire OK'))
 app.get('/api/health', (req, res) => res.json({ ok: true }))
+
+app.use('/api/auth', require('./routes/auth'))
+app.use('/api/eleves', require('./routes/eleves'))
+app.use('/api/vehicules', require('./routes/vehicules'))
+app.use('/api/trajets', require('./routes/trajets'))
+app.use('/api/abonnements', require('./routes/abonnements'))
+app.use('/api/paiements', require('./routes/paiements'))
 
 mongoose.connect(process.env.MONGO_URI)
   .then(() => {

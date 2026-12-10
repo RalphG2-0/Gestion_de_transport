@@ -1,0 +1,123 @@
+const mongoose = require('mongoose')
+const express = require('express')
+const bcrypt = require('bcryptjs')
+const jwt = require('jsonwebtoken')
+const Utilisateur = require('../models/Utilisateur')
+const Eleve = require('../models/Eleve')
+const { auth, roles } = require('../middleware/auth')
+const erreur = require('../middleware/erreur')
+
+const router = express.Router()
+
+const creerToken = (user) =>
+  jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '7d' })
+
+const normaliser = (s) =>
+  (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/\s+/g, ' ').trim()
+
+// Finds an unclaimed student matching name + code
+const trouverEleveLibre = async (nomEnfant, codeEleve) => {
+  const eleve = await Eleve.findOne({
+    codeInscription: (codeEleve || '').trim().toUpperCase(),
+    parent: null
+  })
+  if (!eleve || normaliser(eleve.nom) !== normaliser(nomEnfant)) return null
+  return eleve
+}
+
+const MSG_ELEVE = "Informations de l'élève incorrectes ou déjà utilisées"
+
+// Public, but only with the child's name + the code given by the school
+router.post('/register', async (req, res) => {
+  try {
+    const { nom, email, motDePasse, nomEnfant, codeEleve } = req.body
+    if (!nom || !email || !motDePasse || motDePasse.length < 6 || !nomEnfant || !codeEleve)
+      return res.status(400).json({ message: 'Tous les champs sont requis (mot de passe : 6 caractères min)' })
+
+    const eleve = await trouverEleveLibre(nomEnfant, codeEleve)
+    if (!eleve) return res.status(400).json({ message: MSG_ELEVE })
+
+    if (await Utilisateur.findOne({ email }))
+      return res.status(409).json({ message: 'Cet email est déjà utilisé' })
+
+    // Reserve the user id first, then claim the student atomically
+    const userId = new mongoose.Types.ObjectId()
+    const lie = await Eleve.findOneAndUpdate(
+      { _id: eleve._id, parent: null },
+      { parent: userId }
+    )
+    if (!lie) return res.status(400).json({ message: MSG_ELEVE })
+
+    try {
+      const hash = await bcrypt.hash(motDePasse, 10)
+      const user = await Utilisateur.create({
+        _id: userId, nom, email, motDePasse: hash, role: 'parent'
+      })
+      return res.status(201).json({
+        token: creerToken(user),
+        user: { id: user._id, nom: user.nom, email: user.email, role: user.role }
+      })
+    } catch (err) {
+      // User creation failed: release the student so the code can be reused
+      await Eleve.updateOne({ _id: eleve._id, parent: userId }, { parent: null })
+      throw err
+    }
+  } catch (err) { erreur(res, err) }
+})
+
+// Public: login
+router.post('/login', async (req, res) => {
+  try {
+    const { email, motDePasse } = req.body
+    const user = await Utilisateur.findOne({ email })
+    if (!user || !(await bcrypt.compare(motDePasse || '', user.motDePasse)))
+      return res.status(401).json({ message: 'Email ou mot de passe incorrect' })
+
+    res.json({
+      token: creerToken(user),
+      user: { id: user._id, nom: user.nom, email: user.email, role: user.role }
+    })
+   } catch (err) {
+    erreur(res, err)
+  }
+})
+
+// Logged-in parent: add another child (same name + code check)
+router.post('/lier-eleve', auth, roles('parent'), async (req, res) => {
+  try {
+    const eleve = await trouverEleveLibre(req.body.nomEnfant, req.body.codeEleve)
+    if (!eleve) return res.status(400).json({ message: MSG_ELEVE })
+
+    const lie = await Eleve.findOneAndUpdate({ _id: eleve._id, parent: null }, { parent: req.user.id })
+    if (!lie) return res.status(400).json({ message: MSG_ELEVE })
+
+    res.json({ message: 'Élève lié à votre compte', eleve: { id: eleve._id, nom: eleve.nom } })
+    } catch (err) { erreur(res, err) }
+})
+
+// Admin only: create a driver or another admin
+router.post('/utilisateurs', auth, roles('admin'), async (req, res) => {
+  try {
+    const { nom, email, motDePasse, role } = req.body
+    if (!['chauffeur', 'admin'].includes(role))
+      return res.status(400).json({ message: 'Rôle invalide (chauffeur ou admin)' })
+    if (!nom || !email || !motDePasse || motDePasse.length < 6)
+      return res.status(400).json({ message: 'Champs manquants' })
+    if (await Utilisateur.findOne({ email }))
+      return res.status(409).json({ message: 'Cet email est déjà utilisé' })
+
+    const hash = await bcrypt.hash(motDePasse, 10)
+    const user = await Utilisateur.create({ nom, email, motDePasse: hash, role })
+    res.status(201).json({ id: user._id, nom: user.nom, email: user.email, role: user.role })
+   } catch (err) { erreur(res, err) }
+})
+
+// Any logged-in user: who am I?
+router.get('/me', auth, async (req, res) => {
+  const user = await Utilisateur.findById(req.user.id).select('-motDePasse')
+  if (!user) return res.status(404).json({ message: 'Utilisateur introuvable' })
+  res.json(user)
+})
+
+module.exports = router
