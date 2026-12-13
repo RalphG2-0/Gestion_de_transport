@@ -90,5 +90,76 @@ export default function trajetPages () {
     // recuperer l'objet trajet actuellement selectionné pour voir ses eleves
         const trajetConsulte = trajets.find( (t) => t.id === trajetSelectionneId) || null ;
 
-    
+    // gestion des changements dans le formulaire trajet
+        const handleInputChange = (e) => {    //Fonction déclenchée à chaque frappe clavier dans un champ du formulaire trajet
+            const { name, value } = e.target;  // extrait de l'attribut 'name' et la valeur saisie 'value'du champ HTML.
+            setFormulaireTrajet((prev) => ({     //Met à jour l'état du formulaire en conservant les autres champs existants
+                 ...prev ,                       //...prev, Copie toutes les propriétés précédentes de formulaireTrajet.
+
+                [name]: name === 'capaciteMax' ? Number(value) :value})); 
+        }; 
+    // reinitialiser le formulaire trajet
+        const reinitialiserFormulaire = () => {   // Fonction pour vider le formulaire et revenir en mode ajout.
+            setModeEdition(false);   //Repasse le bouton et le titre du formulaire en mode 'Ajouter un trajet'.
+            setFormulaireTrajet(
+                { id: null, quartier_depart: '', chauffeur:'', vehicule: '', heureDepart: '06:00', capaciteMax:30 });
+              //Réinitialise tous les champs aux valeurs par défaut.
+        }; 
+    //Soumission du formulaire (Ajout OU Modification)
+        const handleSubmitTrajet = (e) => {
+        e.preventDefault();
+        if (!formulaireTrajet.quartier_depart.trim() || !formulaireTrajet.chauffeur.trim()) return;
+        if (modeEdition) {
+            setTrajets((prev) =>
+            prev.map((t) => (t.id === formulaireTrajet.id ? { ...t, ...formulaireTrajet } : t)));
+        } else {
+            const nouveau = {
+            ...formulaireTrajet,
+            id: Date.now(),
+            eleves: []};
+            setTrajets((prev) => [nouveau, ...prev]);
+        }
+        reinitialiserFormulaire();
+    };
+    //  Pré-remplir le formulaire pour modifier un trajet existant
+        const handleEditerTrajet = (trajet) => {
+        setModeEdition(true);
+        setFormulaireTrajet({
+            id: trajet.id,
+            quartier_depart: trajet.quartier_depart,
+            chauffeur: trajet.chauffeur,
+            vehicule: trajet.vehicule,
+            heureDepart: trajet.heureDepart,
+            capaciteMax: trajet.capaciteMax
+        });
+    };
+    //Supprimer un trajet
+        const handleSupprimerTrajet = (id) => {
+            const confirmation = window.confirm('Voulez-vous vraiment supprimer ce trajet et désinscrire ses élèves ?');
+            if (!confirmation) return;
+            setTrajets((prev) => prev.filter((t) => t.id !== id));
+            if (trajetSelectionneId === id) setTrajetSelectionneId(null);
+            if (formulaireTrajet.id === id) reinitialiserFormulaire();
+        };
+    // Ajouter un élève au trajet actuellement consulté
+        const handleAjouterEleve = (e) => {
+            e.preventDefault();
+            if (!trajetConsulte || !nouvelEleve.nom.trim() || !nouvelEleve.prenom.trim()) return;
+            if (trajetConsulte.eleves.length >= trajetConsulte.capaciteMax) {
+                alert('Capacité maximale du véhicule atteinte pour ce trajet !');
+                return;
+            }
+            const eleveCree = { ...nouvelEleve, id: Date.now() };
+            setTrajets((prev) =>
+                prev.map((t) =>t.id === trajetConsulte.id ? { ...t, eleves: [...t.eleves, eleveCree] } : t)
+            );
+            setNouvelEleve({ nom: '', prenom: '', classe: '', arret: '', telephoneParent: '' });
+        };
+    //  Retirer un élève d'un trajet
+        const handleRetirerEleve = (eleveId) => {
+            if (!trajetConsulte) return;
+            setTrajets((prev) =>
+                prev.map((t) =>t.id === trajetConsulte.id? { ...t, eleves: t.eleves.filter((el) => el.id !== eleveId) }: t)
+            );
+        };
 }
