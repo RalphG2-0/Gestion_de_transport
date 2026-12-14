@@ -1,7 +1,4 @@
 const mongoose = require('mongoose')
-
-
-
 const schema = new mongoose.Schema({
   abonnement: { type: mongoose.Schema.Types.ObjectId, ref: 'Abonnement', required: true },
   mois: { type: String, required: true },   // format "2026-12"
@@ -10,7 +7,6 @@ const schema = new mongoose.Schema({
   datePaiement: Date,
   modePaiement: { type: String, enum: ['especes', 'mobile_money', 'virement'] }
 })
-module.exports = mongoose.model('Paiement', schema)
 // One payment per subscription per month
 schema.index({ abonnement: 1, mois: 1 }, { unique: true })
 

@@ -1,27 +1,23 @@
-const menu = ['Tableau de bord', 'Élèves', 'Parents', 'Trajets', 'Véhicules', 'Chauffeurs', 'Paiements', 'Rapports', 'Paramètres']
+import { useAuth } from '../AuthContext'
 
-function Layout({ children }) {
+function Layout({ titre, children }) {
+  const { user, logout } = useAuth()
   return (
     <div className="flex min-h-screen bg-slate-100">
       <aside className="w-56 bg-blue-900 text-white p-4">
         <h2 className="text-lg font-bold text-yellow-400 mb-6">Gestion du Transport Scolaire</h2>
-        <ul className="space-y-1">
-          {menu.map((item) => (
-            <li
-              key={item}
-              className={`px-3 py-2 rounded-lg cursor-pointer ${item === 'Élèves' ? 'bg-blue-600' : 'hover:bg-blue-800'}`}
-            >
-              {item}
-            </li>
-          ))}
-        </ul>
+        <p className="px-3 py-2 rounded-lg bg-blue-800">{titre}</p>
       </aside>
 
       <div className="flex-1">
-        <header className="bg-blue-900 text-white p-4 flex justify-end">
-          <span>Admin</span>
+        <header className="entete">
+          <strong>{titre}</strong>
+          <div className="entete-droite">
+            <span>{user?.nom}</span>
+            <button className="btn-clair" onClick={logout}>Déconnexion</button>
+          </div>
         </header>
-        <main>{children}</main>
+        <main className="contenu">{children}</main>
       </div>
     </div>
   )

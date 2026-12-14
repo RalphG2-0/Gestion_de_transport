@@ -22,7 +22,7 @@ const echapper = (v) => {
 const peupler = (q) => q.populate({
   path: 'abonnement',
   populate: [
-    { path: 'eleve', select: 'nom classe' },
+    { path: 'eleve', select: 'nom prenom classe' },
     { path: 'trajet', select: 'nom' }
   ]
 })

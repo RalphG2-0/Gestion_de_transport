@@ -5,8 +5,6 @@ import Register from './pages/Register'
 import ParentDashboard from './pages/ParentDashboard'
 import AdminDashboard from './pages/AdminDashboard'
 import ChauffeurDashboard from './pages/ChauffeurDashboard'
-import Layout from './components/Layout'
-import Eleves from './pages/Eleves'
 
 export default function App() {
   return (
