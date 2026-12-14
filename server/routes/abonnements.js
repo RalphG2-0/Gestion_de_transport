@@ -29,6 +29,8 @@ router.post('/', roles('admin'), async (req, res) => {
       return res.status(409).json({ message: 'Cet élève a déjà un abonnement actif' })
 
     // Vehicle capacity check
+    if (t.vehicule && t.vehicule.etat !== 'disponible')
+      return res.status(409).json({ message: "Le véhicule de ce trajet n'est pas disponible" })
     if (t.vehicule) {
       const occupes = await Abonnement.countDocuments({ trajet, statut: 'actif' })
       if (occupes >= t.vehicule.capacite)
