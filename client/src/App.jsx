@@ -1,7 +1,12 @@
+import Layout from './components/Layout'
 import Eleves from './pages/Eleves'
 
 function App() {
-  return <Eleves />
+  return (
+    <Layout>
+      <Eleves />
+    </Layout>
+  )
 }
 
 export default App
