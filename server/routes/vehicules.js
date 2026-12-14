@@ -1,49 +1,61 @@
 const express = require('express')
 const Vehicule = require('../models/Vehicule')
 const Trajet = require('../models/Trajet')
-const Utilisateur = require('../models/Utilisateur')
+const Abonnement = require('../models/Abonnement')
 const { auth, roles } = require('../middleware/auth')
 const erreur = require('../middleware/erreur')
 
 const router = express.Router()
 router.use(auth, roles('admin'))
 
-const verifierChauffeur = async (id) => {
-  if (!id) return true
-  const u = await Utilisateur.findById(id)
-  return u && u.role === 'chauffeur'
+const echapperRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const CHAMPS = ['immatriculation', 'marque', 'modele', 'capacite', 'etat', 'notes']
+
+const extraire = (body) => {
+  const d = {}
+  for (const c of CHAMPS) if (body[c] !== undefined) d[c] = body[c]
+  return d
 }
 
+// List (?q=recherche)
 router.get('/', async (req, res) => {
   try {
-    res.json(await Vehicule.find().populate('chauffeur', 'nom email'))
+    const filtre = {}
+    if (req.query.q) {
+      const re = new RegExp(echapperRegex(req.query.q.trim()), 'i')
+      filtre.$or = [{ immatriculation: re }, { marque: re }, { modele: re }]
+    }
+    res.json(await Vehicule.find(filtre).sort({ immatriculation: 1 }))
   } catch (err) { erreur(res, err) }
 })
 
 router.post('/', async (req, res) => {
   try {
-    const { immatriculation, capacite, chauffeur } = req.body
-    if (!immatriculation || !capacite)
-      return res.status(400).json({ message: 'Immatriculation et capacité requises' })
-    if (!(await verifierChauffeur(chauffeur)))
-      return res.status(400).json({ message: "Ce chauffeur n'existe pas" })
-
-    res.status(201).json(await Vehicule.create({ immatriculation, capacite, chauffeur }))
+    res.status(201).json(await Vehicule.create(extraire(req.body)))
   } catch (err) { erreur(res, err) }
 })
 
 router.put('/:id', async (req, res) => {
   try {
-    const { immatriculation, capacite, chauffeur } = req.body
-    if (!(await verifierChauffeur(chauffeur)))
-      return res.status(400).json({ message: "Ce chauffeur n'existe pas" })
-
-    const v = await Vehicule.findByIdAndUpdate(
-      req.params.id,
-      { immatriculation, capacite, chauffeur },
-      { new: true, runValidators: true, omitUndefined: true }
-    )
+    const v = await Vehicule.findById(req.params.id)
     if (!v) return res.status(404).json({ message: 'Véhicule introuvable' })
+
+    const donnees = extraire(req.body)
+
+    // Capacity cannot drop below the seats already taken on one of its routes
+    if (donnees.capacite !== undefined) {
+      const trajets = await Trajet.find({ vehicule: v._id }).select('_id')
+      for (const t of trajets) {
+        const occupes = await Abonnement.countDocuments({ trajet: t._id, statut: 'actif' })
+        if (occupes > Number(donnees.capacite))
+          return res.status(409).json({
+            message: `Capacité trop faible : ${occupes} élèves sont déjà inscrits sur un trajet de ce véhicule`
+          })
+      }
+    }
+
+    v.set(donnees)
+    await v.save()
     res.json(v)
   } catch (err) { erreur(res, err) }
 })

@@ -17,12 +17,15 @@ const normaliser = (s) =>
     .toLowerCase().replace(/\s+/g, ' ').trim()
 
 // Finds an unclaimed student matching name + code
+// "Jean Paul Mbarga" et "Mbarga Jean Paul" donnent la même clé
+const cleNom = (s) => normaliser(s).split(' ').sort().join(' ')
+
 const trouverEleveLibre = async (nomEnfant, codeEleve) => {
   const eleve = await Eleve.findOne({
     codeInscription: (codeEleve || '').trim().toUpperCase(),
     parent: null
   })
-  if (!eleve || normaliser(eleve.nom) !== normaliser(nomEnfant)) return null
+  if (!eleve || cleNom(`${eleve.prenom} ${eleve.nom}`) !== cleNom(nomEnfant)) return null
   return eleve
 }
 
@@ -119,5 +122,12 @@ router.get('/me', auth, async (req, res) => {
   if (!user) return res.status(404).json({ message: 'Utilisateur introuvable' })
   res.json(user)
 })
-
+// Admin: liste des utilisateurs (?role=chauffeur)
+router.get('/utilisateurs', auth, roles('admin'), async (req, res) => {
+  try {
+    const filtre = {}
+    if (req.query.role) filtre.role = req.query.role
+    res.json(await Utilisateur.find(filtre).select('-motDePasse'))
+  } catch (err) { erreur(res, err) }
+})
 module.exports = router
