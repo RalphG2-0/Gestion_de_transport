@@ -9,6 +9,15 @@ const router = express.Router()
 router.use(auth)
 
 const MOIS_OK = /^\d{4}-(0[1-9]|1[0-2])$/
+const LIBELLES = { paye: 'Payé', en_attente: 'En attente', en_retard: 'En retard' }
+const MODES = { especes: 'Espèces', mobile_money: 'Mobile Money', virement: 'Virement' }
+
+// Protège le CSV : guillemets doublés + neutralisation des formules Excel (=, +, -, @)
+const echapper = (v) => {
+  let s = v === undefined || v === null ? '' : String(v)
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s
+  return `"${s.replace(/"/g, '""')}"`
+}
 
 const peupler = (q) => q.populate({
   path: 'abonnement',
@@ -96,5 +105,78 @@ router.put('/:id/payer', roles('admin'), async (req, res) => {
     res.json(p)
   } catch (err) { erreur(res, err) }
 })
+
+// Admin : export CSV (?mois=2026-12&statut=paye)
+router.get('/export', roles('admin'), async (req, res) => {
+  try {
+    const { mois, statut } = req.query
+    if (mois && !MOIS_OK.test(mois))
+      return res.status(400).json({ message: 'Mois invalide (format AAAA-MM)' })
+    if (statut && !LIBELLES[statut])
+      return res.status(400).json({ message: 'Statut invalide' })
+
+    const filtre = {}
+    if (mois) filtre.mois = mois
+    if (statut) filtre.statut = statut
+    const liste = await peupler(Paiement.find(filtre).sort({ mois: -1 }))
+
+    const entetes = ['Mois', 'Élève', 'Classe', 'Trajet', 'Montant (FCFA)',
+      'Statut', 'Date de paiement', 'Mode de paiement']
+    const lignes = liste.map((p) => [
+      p.mois,
+      p.abonnement?.eleve?.nom,
+      p.abonnement?.eleve?.classe,
+      p.abonnement?.trajet?.nom,
+      p.montant,
+      LIBELLES[p.statut],
+      p.datePaiement ? p.datePaiement.toISOString().slice(0, 10) : '',
+      MODES[p.modePaiement] || ''
+    ])
+
+    const total = liste.reduce((s, p) => s + p.montant, 0)
+    const encaisse = liste.filter((p) => p.statut === 'paye').reduce((s, p) => s + p.montant, 0)
+    const synthese = [
+      [],
+      ['Total attendu', '', '', '', total],
+      ['Total encaissé', '', '', '', encaisse],
+      ['Reste à encaisser', '', '', '', total - encaisse]
+    ]
+
+    // BOM UTF-8 + séparateur ; pour que Excel (version française) lise bien les accents et les colonnes
+    const csv = '\uFEFF' + [entetes, ...lignes, ...synthese]
+      .map((l) => l.map(echapper).join(';'))
+      .join('\r\n')
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8')
+    res.setHeader('Content-Disposition', `attachment; filename="paiements-${mois || 'tous'}.csv"`)
+    res.send(csv)
+  } catch (err) { erreur(res, err) }
+})
+
+// Admin ou parent concerné : données du reçu d'un paiement réglé
+router.get('/:id/recu', roles('admin', 'parent'), async (req, res) => {
+  try {
+    const p = await peupler(Paiement.findById(req.params.id))
+    if (!p) return res.status(404).json({ message: 'Paiement introuvable' })
+    if (p.statut !== 'paye')
+      return res.status(409).json({ message: "Aucun reçu : ce paiement n'est pas encore réglé" })
+
+    const eleve = await Eleve.findById(p.abonnement?.eleve?._id).populate('parent', 'nom')
+    if (req.user.role === 'parent' && (!eleve || String(eleve.parent?._id) !== req.user.id))
+      return res.status(403).json({ message: 'Accès refusé' })
+
+    res.json({
+      numero: 'REC-' + String(p._id).slice(-8).toUpperCase(),
+      parent: eleve?.parent?.nom || '',
+      eleve: p.abonnement?.eleve?.nom,
+      classe: p.abonnement?.eleve?.classe,
+      trajet: p.abonnement?.trajet?.nom,
+      mois: p.mois,
+      montant: p.montant,
+      modePaiement: p.modePaiement,
+      datePaiement: p.datePaiement
+    })
+  } catch (err) { erreur(res, err) }
+})               
 
 module.exports = router
