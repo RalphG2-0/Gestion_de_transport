@@ -1,12 +1,15 @@
-import Layout from './components/Layout'
-import Eleves from './pages/Eleves'
+
+import { useState } from 'react'
+import heroImg from './assets/hero.png'
+import reactLogo from './assets/react.svg'
+import viteLogo from './assets/vite.svg'
+import Trajet from './TrajetPages'
+
 
 function App() {
-  return (
-    <Layout>
-      <Eleves />
-    </Layout>
+  return(
+    <Trajet/>
   )
-}
 
-export default App
+}
+export default App ;

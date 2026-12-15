@@ -1,0 +1,29 @@
+* { box-sizing: border-box; font-family: Arial, sans-serif; }
+body { margin: 0; background: #eef3fb; }
+.app { display: flex; min-height: 100vh; }
+.menu { width: 200px; background: #0b3a8c; color: #fff; padding: 16px 0; }
+.logo { text-align: center; font-weight: bold; padding: 0 12px 16px; }
+.item { padding: 10px 18px; font-size: 14px; cursor: pointer; }
+.item.actif { background: #1e7bff; border-radius: 20px 0 0 20px; margin-left: 10px; }
+.contenu { flex: 1; padding: 16px; }
+.entete { text-align: right; font-weight: bold; color: #0b3a8c; padding-bottom: 10px; }
+.banniere { background: #fff; border-radius: 10px; padding: 18px 22px; margin-bottom: 16px; border-left: 6px solid hsl(246, 100%, 48%);border-right: 6px solid hsl(246, 100%, 48%); }
+.banniere h1 { margin: 0; color: #0b3a8c; font-size: 24px; }
+.banniere p { margin: 6px 0 0; color: #2f5fb3; font-style: italic; }
+.recherche { display: flex; gap: 8px; margin-bottom: 12px; }
+.recherche input { flex: 1; }
+input, select, textarea { width: 100%; padding: 9px; border: 1px solid #c5d3ee; border-radius: 6px; background: #f7faff; }
+button { padding: 9px 14px; border: 0; border-radius: 6px; cursor: pointer; background: #dbe6fa; color: #0b3a8c; margin: 2px; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.bleu { background: #1e7bff; color: #fff; }
+.rouge { background: #e53935; color: #fff; }
+.centre { display: block; margin: 0 auto 14px; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th { background: #0b3a8c; color: #fff; }
+th, td { padding: 9px; text-align: center; font-size: 13px; border-bottom: 1px solid #e2e9f6; }
+.pied { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; }
+.carte { background: #fff; border-radius: 10px; padding: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.carte.liste { display: block; }
+.carte h2 { grid-column: 1 / -1; margin: 0; color: #0b3a8c; }
+.carte label { font-size: 13px; font-weight: bold; color: #0b3a8c; }
+.large { grid-column: 1 / -1; }
