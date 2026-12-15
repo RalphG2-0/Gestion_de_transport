@@ -30,7 +30,7 @@ export default function Register() {
   return (
     <div className="page-auth">
       <form className="carte" onSubmit={soumettre}>
-        <h1> Transport Scolaire</h1>
+        <h1>🚌 Transport Scolaire</h1>
         <p className="sous-titre">Inscription parent</p>
 
         {erreur && <div className="alerte">{erreur}</div>}

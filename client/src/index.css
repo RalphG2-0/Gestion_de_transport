@@ -83,3 +83,17 @@ body {
 .entete-droite { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; }
 .contenu { max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
 .contenu h1 { margin: 0 0 16px; font-size: 1.5rem; font-weight: 700; }
+
+.onglets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.onglets button { border: 1px solid #d1d5db; background: #fff; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+.onglets button.actif { background: #2563eb; color: #fff; border-color: #2563eb; }
+.panneau, section { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.barre { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 12px; }
+.barre input, .barre select { padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; }
+.barre .btn { width: auto; margin: 0; }
+.formulaire { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.formulaire label { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 600; }
+.formulaire input, .formulaire select { padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; }
+.formulaire .btn { align-self: end; width: auto; margin: 0; }
+.table { width: 100%; border-collapse: collapse; background: #fff; }
+.table th, .table td { border-bottom: 1px solid #e5e7eb; padding: 10px; text-align: left; }
