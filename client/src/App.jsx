@@ -2,12 +2,12 @@ import { useState } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
-import TrajetPages from './TrajetPages'
+import Trajet from './TrajetPages'
 
 
 function App() {
    return(
-    <TrajetPages/>
+    <Trajet/>
    ) 
 }
 

@@ -1,256 +1,157 @@
-import React , {useState , useMemo} from 'react' ;
-
-// Données initiales du Trajet
-
-const initial_trajet = [
-        {                   // informations du  premier trajet 
-            id : 1 ,
-            quartier_depart : 'Ange raphael' , 
-            chauffeur : 'Jean-Paul Mbarga', 
-            vehicule : 'Bus 1',
-            heureDepart : '06:00',
-            capaciteMax : 30 ,
-            eleves :[          // informations des eleves du trajet 1
-                        { id: 101, nom: 'Kamga', prenom: 'Pierre', classe:'6ème A', arret : 'Pk8',
-                            telephoneParent: '677 12 34 56' 
-                        } ,
-
-                        { id: 102, nom: 'Ndongo', prenom: 'Lucas',classe: 'CM2', arret :'Lendi',
-                            telephoneParent: '699 88 77 66' 
-                        } ,
-
-                        { id: 103, nom: 'Tchoumi', prenom: 'Sarah',classe: '4ème B', arret :'Yassa' ,
-                            telephoneParent: '655 44 33 22' 
-                        }
-                    ]
-            
-        } ,
-
-         {                   // informations du  deuxieme  trajet 
-            id : 2 ,
-            quartier_depart : 'Ndokoti' , 
-            chauffeur : 'Martin', 
-            vehicule : 'BUS 2',
-            heureDepart : '06:15',
-            capaciteMax : 25 ,
-            eleves :[     //  informations des eleves du trajet 2
-                        { id: 201, nom: 'Talla', prenom: 'André', classe:'3ème A', arret :'Ndokoti',
-                            telephoneParent: '677 22 34 16' 
-                        } ,
-
-                        { id: 202, nom: 'Pokam', prenom: 'Derrick',classe: 'CM2', arret :'Nyalla' ,
-                            telephoneParent: '692 88 74 66' 
-                        } ,
-                        
-                        { id: 203, nom: 'Nono', prenom: 'Landry',classe: '2nd C', arret :'Cité Sic' ,
-                            telephoneParent: '672 47 30 22' 
-                        }
-                    ]
-            
-        }
-
-] // fin de l'initialisation des trajets
-// creation et exportation de notre composant 
-export default function TrajetPages () {
-
-    // etats principaux de la page
-         const [trajets, setTrajets] = useState(initial_trajet);
-         const [recherche, setRecherche] = useState('');
-         const [trajetSelectionneId, setTrajetSelectionneId] = useState(null);
-
-    // etats pour le formulaire d'ajout / modification d'un trajet
-        const [modeEdition, setModeEdition] = useState(false);
-        const [formulaireTrajet, setFormulaireTrajet] = useState(
-            {
-                id: null,
-                quartier_depart: '',
-                chauffeur: '',
-                vehicule: '',
-                heureDepart: '06:00',
-                capaciteMax: 30
-            });
-    // etat pour ajouter un eleve dans un trajet
-        const [nouvelEleve , setNouvelEleve] = useState(
-            {
-                nom : '' , prenom : '' , classe : '' , telephoneParent : ''
-            }
-        ) ;
-    // Filtrage optimisé des trajets selon la recherche
-        const trajetFiltres = useMemo(() =>{
-            const terme = recherche.toLowerCase().trim(); // mettre en miniscules et supprimer les espaces vides inutiles
-            if (!terme) return trajets ; // si terme est vide retourner le trajet initial sans modifier
-            return trajets.filter(
-                (t) => 
-                    t.quartier_depart.toLowerCase().includes(terme) || // verifie si le quartier de depart contient le texte recherché 
-                    t.chauffeur.toLowerCase().includes(terme) ||
-                    t.heureDepart.toLowerCase().includes(terme)
-                
-            );
-        } , [trajets , recherche]);
-    // recuperer l'objet trajet actuellement selectionné pour voir ses eleves
-        const trajetConsulte = trajets.find( (t) => t.id === trajetSelectionneId) || null ;
-
-    // gestion des changements dans le formulaire trajet
-        const handleInputChange = (e) => {    //Fonction déclenchée à chaque frappe clavier dans un champ du formulaire trajet
-            const { name, value } = e.target;  // extrait de l'attribut 'name' et la valeur saisie 'value'du champ HTML.
-            setFormulaireTrajet((prev) => ({     //Met à jour l'état du formulaire en conservant les autres champs existants
-                 ...prev ,                       //...prev, Copie toutes les propriétés précédentes de formulaireTrajet.
-
-                [name]: name === 'capaciteMax' ? Number(value) :value})); 
-        }; 
-    // reinitialiser le formulaire trajet
-        const reinitialiserFormulaire = () => {   // Fonction pour vider le formulaire et revenir en mode ajout.
-            setModeEdition(false);   //Repasse le bouton et le titre du formulaire en mode 'Ajouter un trajet'.
-            setFormulaireTrajet(
-                { id: null, quartier_depart: '', chauffeur:'', vehicule: '', heureDepart: '06:00', capaciteMax:30 });
-              //Réinitialise tous les champs aux valeurs par défaut.
-        }; 
-    //Soumission du formulaire (Ajout OU Modification)
-        const handleSubmitTrajet = (e) => {
-        e.preventDefault();
-        if (!formulaireTrajet.quartier_depart.trim() || !formulaireTrajet.chauffeur.trim()) return;
-        if (modeEdition) {
-            setTrajets((prev) =>
-            prev.map((t) => (t.id === formulaireTrajet.id ? { ...t, ...formulaireTrajet } : t)));
-        } else {
-            const nouveau = {
-            ...formulaireTrajet,
-            id: Date.now(),
-            eleves: []};
-            setTrajets((prev) => [nouveau, ...prev]);
-        }
-        reinitialiserFormulaire();
-    };
-    //  Pré-remplir le formulaire pour modifier un trajet existant
-        const handleEditerTrajet = (trajet) => {
-        setModeEdition(true);
-        setFormulaireTrajet({
-            id: trajet.id,
-            quartier_depart: trajet.quartier_depart,
-            chauffeur: trajet.chauffeur,
-            vehicule: trajet.vehicule,
-            heureDepart: trajet.heureDepart,
-            capaciteMax: trajet.capaciteMax
-        });
-    };
-    //Supprimer un trajet
-        const handleSupprimerTrajet = (id) => {
-            const confirmation = window.confirm('Voulez-vous vraiment supprimer ce trajet et désinscrire ses élèves ?');
-            if (!confirmation) return;
-            setTrajets((prev) => prev.filter((t) => t.id !== id));
-            if (trajetSelectionneId === id) setTrajetSelectionneId(null);
-            if (formulaireTrajet.id === id) reinitialiserFormulaire();
-        };
-    // Ajouter un élève au trajet actuellement consulté
-        const handleAjouterEleve = (e) => {
-            e.preventDefault();
-            if (!trajetConsulte || !nouvelEleve.nom.trim() || !nouvelEleve.prenom.trim()) return;
-            if (trajetConsulte.eleves.length >= trajetConsulte.capaciteMax) {
-                alert('Capacité maximale du véhicule atteinte pour ce trajet !');
-                return;
-            }
-            const eleveCree = { ...nouvelEleve, id: Date.now() };
-            setTrajets((prev) =>
-                prev.map((t) =>t.id === trajetConsulte.id ? { ...t, eleves: [...t.eleves, eleveCree] } : t)
-            );
-            setNouvelEleve({ nom: '', prenom: '', classe: '', arret: '', telephoneParent: '' });
-        };
-    //  Retirer un élève d'un trajet
-        const handleRetirerEleve = (eleveId) => {
-            if (!trajetConsulte) return;
-            setTrajets((prev) =>
-                prev.map((t) =>t.id === trajetConsulte.id? { ...t, eleves: t.eleves.filter((el) => el.id !== eleveId) }: t)
-            );
-        };
-    //Rendu visuel de la page
-        return(
-            <div className="page-container">
-                <header className="page-header">
-                    <h1>Gestion des Trajets Scolaires</h1>
-                    <p>Total : {trajets.length} trajet(s) actif(s)</p>
-                </header>
-                <section className='card-form'>
-                    <h2>{modeEdition ? 'Modifier le trajet' : 'Ajouter un nouveau trajet'}</h2>
-                    <form onSubmit={handleSubmitTrajet}>
-                        <input name="quartier_depart" value={formulaireTrajet.quartier_depart} onChange={handleInputChange} 
-                        placeholder="Quartier de depart (ex: PK17)" required /><br/>
-                        <input name="chauffeur" value={formulaireTrajet.chauffeur} onChange={handleInputChange} 
-                        placeholder="Nom du chauffeur" required /><br/>
-                        <input name="vehicule" value={formulaireTrajet.vehicule} onChange={handleInputChange}
-                        placeholder="Véhicule & Immatriculation" required /><br/>
-                        <input type="time" name="heureDepart" value={formulaireTrajet.heureDepart} onChange={handleInputChange}
-                        required /><br/>
-                        <input type="number" name="capaciteMax" min="1" max="80" value={formulaireTrajet.capaciteMax}
-                        onChange={handleInputChange} required /><br/>
-                        <button type="submit">{modeEdition ? 'Enregistrer les modifications' : 'Ajouter le trajet'}</button>
-                        {modeEdition && (<button type="button" onClick={reinitialiserFormulaire}>Annuler</button>)}
-                    </form>
-                </section>
-                <section className="card-list">
-                    <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)}
-                        placeholder="Rechercher un trajet, chauffeur ou quartier..." />
-                    <table>
-                        <thead>
-                            <tr><th>Trajet</th><th>Chauffeur</th><th>Départ</th><th>Véhicule</th><th>Élèves inscrits</th><th>Actions</th></tr>
-                        </thead>
-                        <tbody>
-                            {trajetFiltres.length === 0 ? (<tr><td colSpan="5">Aucun trajet trouvé.</td></tr>)
-                            : (
-                                    trajetFiltres.map((trajet) => (
-                                    <tr key={trajet.id} className={trajet.id === trajetSelectionneId ? 'row-active' : ''}>
-                                        <td><strong>{trajet.quartier_depart}</strong></td>
-                                        <td>{trajet.chauffeur}</td>
-                                        <td>{trajet.heureDepart}</td>
-                                        <td>{trajet.vehicule}</td>
-                                        <td>{trajet.eleves.length} / {trajet.capaciteMax}</td>
-                                       
-                                        <td>
-                                            <button onClick={() => setTrajetSelectionneId(trajet.id)}>Voir la liste des eleves inscrits</button>
-                                            <button onClick={() => handleEditerTrajet(trajet)}>Modifier</button>
-                                            <button onClick={() => handleSupprimerTrajet(trajet.id)}>Supprimer</button>
-                                        </td>
-                                    </tr>))
-                                )}
-                        </tbody>
-                    </table>
-                </section>
-                {trajetConsulte && (
-                <section className="card-students">
-                    <div className="students-header">
-                        <h3>Élèves inscrits : {trajetConsulte.nom} ({trajetConsulte.eleves.length}/{trajetConsulte.capaciteMax})</h3>
-                        <button onClick={() => setTrajetSelectionneId(null)}>Fermer</button>
-                    </div>
-                    <form onSubmit={handleAjouterEleve} className="add-student-form">
-                        <input placeholder="Nom" value={nouvelEleve.nom} onChange={(e) => setNouvelEleve({ ...nouvelEleve, nom:
-                        e.target.value })} required />
-                        <input placeholder="Prénom" value={nouvelEleve.prenom} onChange={(e) =>
-                        setNouvelEleve({ ...nouvelEleve, prenom: e.target.value })} required />
-                        <input placeholder="Classe" value={nouvelEleve.classe} onChange={(e) =>
-                        setNouvelEleve({ ...nouvelEleve, classe: e.target.value })} required />
-                        <input placeholder="Point d'arrêt" value={nouvelEleve.arret} onChange={(e) =>
-                        setNouvelEleve({ ...nouvelEleve, arret: e.target.value })} required />
-                        <input placeholder="Tél. Parent" value={nouvelEleve.telephoneParent} onChange={(e) =>
-                        setNouvelEleve({ ...nouvelEleve, telephoneParent: e.target.value })} required />
-                        <button type="submit">+ Inscrire l'élève</button>
-                    </form>
-                    {trajetConsulte.eleves.length === 0 ? (
-                        <p>Aucun élève inscrit sur ce trajet pour le moment.</p>) : (
-                            <table>
-                                <thead><tr><th>Nom & Prénom</th><th>Classe</th><th>Arrêt</th><th>Tél. Parent</th><th>Action</th></tr></thead>
-                                <tbody>
-                                    {trajetConsulte.eleves.map((eleve) => (
-                                    <tr key={eleve.id}>
-                                        <td>{eleve.nom} {eleve.prenom}</td>
-                                        <td>{eleve.classe}</td>
-                                        <td>{eleve.arret}</td>
-                                        <td>{eleve.telephoneParent}</td>
-                                        <td><button onClick={() => handleRetirerEleve(eleve.id)}>Retirer</button></td>
-                                    </tr>))}
-                                </tbody>
-                            </table>
-                        )}
-                </section> 
-                )}       
+import { useState } from "react";
+import "./Trajets.css";
+const MENU = ["Tableau de bord", "Élèves", "Parents", "Trajets", "Véhicules", "Chauffeurs", "Paiements", "Rapports", "Paramètres", "Déconnexion"];
+const VEHICULES = ["Bus 1", "Bus 2", "Bus 3"];
+const CHAUFFEURS = ["M. Mbango", "M. Tchinda", "M. Obama", "M. Nguim", "M. Kentack"];
+const FORM_VIDE = { depart: "", destination: "", arrets: "", heureDepart: "", heureArrivee: "", vehicule: "", chauffeur: "" };
+const PAR_PAGE = 5;  // nbre de trajets affichés par pages
+const TRAJETS_INITIAUX = [
+  { id: 1, depart: "Bonamoussadi", destination: "Établissement", arrets: "Carrefour, Marché", heureDepart: "07:00", heureArrivee: "", vehicule: "Bus 1", chauffeur: "M. Mbango", eleves: ["Alice Ndongo", "Brice Fotso", "Carine Tamo"] },
+  { id: 2, depart: "Bépanda", destination: "Établissement", arrets: "Rond-point, Pharmacie", heureDepart: "07:10", heureArrivee: "", vehicule: "Bus 2", chauffeur: "M. Tchinda", eleves: ["David Essomba", "Estelle Manga"] },
+  { id: 3, depart: "Akwa", destination: "Établissement", arrets: "Boulevard, Poste", heureDepart: "07:20", heureArrivee: "", vehicule: "Bus 3", chauffeur: "M. Obama", eleves: ["Franck Kamga"] },
+  { id: 4, depart: "Logbessou", destination: "Établissement", arrets: "Carrefour, Eglise", heureDepart: "07:15", heureArrivee: "", vehicule: "Bus 1", chauffeur: "M. Nguim", eleves: ["Gaëlle Njoya", "Hervé Biyick"] },
+  { id: 5, depart: "Makepe", destination: "Établissement", arrets: "Marché, Stade", heureDepart: "07:25", heureArrivee: "", vehicule: "Bus 2", chauffeur: "M. Kentack", eleves: [] },
+];
+const formater = (h) => (h ? h.replace(":", "h") : "-"); // remplace ':' par 'h'
+export default function Trajets() {        // creation et exportation de mon composant
+  // Declaration des etats initiaux
+  const [trajets, setTrajets] = useState(TRAJETS_INITIAUX); // Valeur initiale de trajets est Trajets initiaux
+  const [vue, setVue] = useState("liste");      // ma vue initiale est liste(affichage du tableau)
+  const [recherche, setRecherche] = useState("");
+  const [terme, setTerme] = useState("");     // le terme a recherché est null initialement
+  const [form, setForm] = useState(FORM_VIDE);   // Formulaire vide initialement
+  const [idEdition, setIdEdition] = useState(null); // null veut dire en mode ajout
+  const [trajetChoisi, setTrajetChoisi] = useState(null); // id du trajet dont on on consulte le trajet
+  const [page, setPage] = useState(1); // page est egal a 1 au debut
+  const enEdition = idEdition !== null; // vrai en modification et faux en ajout
+  const filtres = trajets.filter((t) => [t.depart, t.destination, t.vehicule, t.chauffeur].join(" ").toLowerCase().includes(terme.toLowerCase())); // garde les trajets qui contiennent le terme
+  const nbPages = Math.max(1, Math.ceil(filtres.length / PAR_PAGE));  //nbre de pages neccessaires
+  const pageCourante = Math.min(page, nbPages);  // evite de rester une page qui n'existe plus
+  const debut = (pageCourante - 1) * PAR_PAGE;  //position de la premiere page dans la liste filtrée
+  const visibles = filtres.slice(debut, debut + PAR_PAGE); // les trajets a afficher dans le tableau
+  const trajetEleves = trajets.find((t) => t.id === trajetChoisi); //Retrouve le trajet dont on veut voir les eleves
+  const lancerRecherche = (e) => {  // fonction appellé a l'envoi du formulaire de recherche
+    e.preventDefault();  
+    setTerme(recherche);
+    setPage(1);
+  };
+  const ouvrirAjout = () => {  //fonction appelé quand on clic sur ajouter un trajet
+    setForm(FORM_VIDE);
+    setIdEdition(null);
+    setVue("formulaire");
+  };
+  const ouvrirModif = (t) => {  // fonction appelé quand on clique sur modifier un trajet
+    setForm({ ...t });
+    setIdEdition(t.id);  // memorise le trajet modifié
+    setVue("formulaire");  // vue bascule en 'formulaire'
+  };
+  const changer = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const enregistrer = (e) => {  // fonction appelé a la validation du formulaire
+    e.preventDefault();
+    if (!enEdition) setTrajets([...trajets, { ...form, id: Date.now(), eleves: [] }]); // En mode ajout
+    else setTrajets(trajets.map((t) => (t.id === idEdition ? { ...t, ...form } : t))); // En mode modification
+    setVue("liste");  // Bascule en 'liste'
+  };
+  const supprimer = (id) => {  // fonction appelée par le bouton supprimé
+    if (window.confirm("Supprimer ce trajet ?")) setTrajets(trajets.filter((t) => t.id !== id));
+  };
+  const voirEleves = (t) => {  //fonction appelée par le bouton eleves
+    setTrajetChoisi(t.id);
+    setVue("eleves");
+  };
+  const titres = {  // titres de nos vues
+    liste: ["Gestion des trajets", "Organisez facilement les parcours de transport scolaire."],
+    formulaire: [enEdition ? "Modifier un trajet" : "Ajouter un trajet", "Enregistrez les informations du trajet de transport scolaire."],
+    eleves: ["Élèves du trajet", "Liste des élèves inscrits à ce trajet."],
+  };
+  return (  // rendu de notre composant
+    <div className="app">
+      <aside className="menu">
+        <div className="logo">Gestion du Transport Scolaire</div>
+        {MENU.map((m) => (
+          <div key={m} className={m === "Trajets" ? "item actif" : "item"}>{m}</div>
+        ))}
+      </aside>
+      <main className="contenu">
+        <header className="entete">Admin</header>
+        <section className="banniere">
+          <h1>{titres[vue][0]}</h1>
+          <p>{titres[vue][1]}</p>
+        </section>
+        {vue === "liste" && (
+          <>
+            <form className="recherche" onSubmit={lancerRecherche}>
+              <input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher un trajet..." />
+              <button type="submit">Rechercher</button>
+            </form>
+            <button className="bleu centre" onClick={ouvrirAjout}>+ Ajouter un trajet</button>
+            <table>
+              <thead>
+                <tr><th>N°</th><th>Départ</th><th>Destination</th><th>Véhicule</th><th>Chauffeur</th><th>Heure départ</th><th>Actions</th></tr>
+              </thead>
+              <tbody>
+                {visibles.map((t, i) => (
+                  <tr key={t.id}>
+                    <td>{debut + i + 1}</td>
+                    <td>{t.depart}</td><td>{t.destination}</td><td>{t.vehicule}</td><td>{t.chauffeur}</td>
+                    <td>{formater(t.heureDepart)}</td>
+                    <td>
+                      <button className="bleu" onClick={() => voirEleves(t)}>Élèves</button>
+                      <button className="bleu" onClick={() => ouvrirModif(t)}>Modifier</button>
+                      <button className="rouge" onClick={() => supprimer(t.id)}>Supprimer</button>
+                    </td>
+                  </tr>
+                ))}
+                {visibles.length === 0 && (<tr><td colSpan="7">Aucun trajet trouvé.</td></tr>)}
+              </tbody>
+            </table>
+            <div className="pied">
+              <span>Affichage de {filtres.length === 0 ? 0 : debut + 1} à {debut + visibles.length} sur {filtres.length} trajets</span>
+              <div>
+                <button disabled={pageCourante === 1} onClick={() => setPage(pageCourante - 1)}>Précédent</button>
+                {Array.from({ length: nbPages }, (_, n) => n + 1).map((n) => (
+                  <button key={n} className={n === pageCourante ? "bleu" : ""} onClick={() => setPage(n)}>{n}</button>
+                ))}
+                <button disabled={pageCourante === nbPages} onClick={() => setPage(pageCourante + 1)}>Suivant</button>
+              </div>
             </div>
-        );
+          </>
+        )}
+        {vue === "eleves" && trajetEleves && (
+          <div className="carte liste">
+            <h2>{trajetEleves.depart} - {trajetEleves.destination} ({trajetEleves.eleves.length} élèves)</h2>
+            {trajetEleves.eleves.length === 0 ? (
+              <p>Aucun élève inscrit à ce trajet.</p>
+            ) : (
+              <ol>{trajetEleves.eleves.map((nom) => <li key={nom}>{nom}</li>)}</ol>
+            )}
+            <button className="bleu" onClick={() => setVue("liste")}>Retour à la liste</button>
+          </div>
+        )}
+        {vue === "formulaire" && (
+          <form className="carte" onSubmit={enregistrer}>
+            <h2>{enEdition ? "Formulaire de modification de trajet" : "Formulaire d'ajout de trajet"}</h2>
+            <label>Point de départ * <input name="depart" value={form.depart} onChange={changer} placeholder="Ex: Bonamoussadi" required /></label>
+            <label>Destination * <input name="destination" value={form.destination} onChange={changer} placeholder="Ex: Établissement" required /></label>
+            <label className="large">Liste des arrêts * <textarea name="arrets" value={form.arrets} onChange={changer} placeholder="Ex: Carrefour, Marché..." required /></label>
+            <label>Heure de départ * <input type="time" name="heureDepart" value={form.heureDepart} onChange={changer} required /></label>
+            <label>Heure d'arrivée (optionnel) <input type="time" name="heureArrivee" value={form.heureArrivee} onChange={changer} /></label>
+            <label>Véhicule affecté * <select name="vehicule" value={form.vehicule} onChange={changer} required>
+              <option value="">Sélectionner un véhicule</option>
+              {VEHICULES.map((v) => <option key={v}>{v}</option>)}
+            </select></label>
+            <label>Chauffeur * <select name="chauffeur" value={form.chauffeur} onChange={changer} required>
+              <option value="">Sélectionner un chauffeur</option>
+              {CHAUFFEURS.map((c) => <option key={c}>{c}</option>)}
+            </select></label>
+            <div className="large">
+              <button type="button" onClick={() => setForm(FORM_VIDE)}>Réinitialiser</button>
+              <button type="submit" className="bleu">Enregistrer</button>
+              <button type="button" onClick={() => setVue("liste")}>Annuler</button>
+            </div>
+          </form>
+        )}
+      </main>
+    </div>
+  );
 }
