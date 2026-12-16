@@ -70,6 +70,18 @@ body {
   font-size: 0.9rem;
 }
 .btn-clair:hover { background: #d1d5db; }
+.btn-danger {
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 10px;
+  background: #fee2e2;
+  color: #991b1b;
+  cursor: pointer;
+  font: inherit;
+}
+.btn-danger:hover { background: #fecaca; }
+.actions { white-space: nowrap; }
+.actions button + button { margin-left: 6px; }
 
 /* En-tête et contenu des tableaux de bord */
 .entete {

@@ -3,6 +3,7 @@ const express = require('express')
 const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
 const Utilisateur = require('../models/Utilisateur')
+const Trajet = require('../models/Trajet')
 const Eleve = require('../models/Eleve')
 const { auth, roles } = require('../middleware/auth')
 const erreur = require('../middleware/erreur')
@@ -128,6 +129,41 @@ router.get('/utilisateurs', auth, roles('admin'), async (req, res) => {
     const filtre = {}
     if (req.query.role) filtre.role = req.query.role
     res.json(await Utilisateur.find(filtre).select('-motDePasse'))
+  } catch (err) { erreur(res, err) }
+})
+
+// Admin: edit a driver
+router.put('/utilisateurs/:id', auth, roles('admin'), async (req, res) => {
+  try {
+    const user = await Utilisateur.findOne({ _id: req.params.id, role: 'chauffeur' })
+    if (!user) return res.status(404).json({ message: 'Chauffeur introuvable' })
+
+    const { nom, email, motDePasse } = req.body
+    if (nom !== undefined) user.nom = nom
+    if (email !== undefined) {
+      if (await Utilisateur.exists({ email, _id: { $ne: user._id } }))
+        return res.status(409).json({ message: 'Cet email est déjà utilisé' })
+      user.email = email
+    }
+    if (motDePasse !== undefined && motDePasse !== '') {
+      if (motDePasse.length < 6)
+        return res.status(400).json({ message: 'Le mot de passe doit contenir au moins 6 caractères' })
+      user.motDePasse = await bcrypt.hash(motDePasse, 10)
+    }
+
+    await user.save()
+    res.json({ id: user._id, nom: user.nom, email: user.email, role: user.role })
+  } catch (err) { erreur(res, err) }
+})
+
+// Admin: delete a driver not assigned to a route
+router.delete('/utilisateurs/:id', auth, roles('admin'), async (req, res) => {
+  try {
+    if (await Trajet.exists({ chauffeur: req.params.id }))
+      return res.status(409).json({ message: 'Ce chauffeur est affecté à un trajet' })
+    const user = await Utilisateur.findOneAndDelete({ _id: req.params.id, role: 'chauffeur' })
+    if (!user) return res.status(404).json({ message: 'Chauffeur introuvable' })
+    res.json({ message: 'Chauffeur supprimé' })
   } catch (err) { erreur(res, err) }
 })
 module.exports = router
