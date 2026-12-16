@@ -6,5 +6,5 @@ module.exports = mongoose.model('Abonnement', new mongoose.Schema({
   montantMensuel: { type: Number, required: true },
   dateDebut: { type: Date, default: Date.now },
   dateFin: Date,                       // vide = toujours actif
-  statut: { type: String, enum: ['actif', 'suspendu', 'resilie'], default: 'actif' }
+  statut: { type: String, enum: ['actif', 'suspendu', 'inactif'], default: 'actif' }
 }))
